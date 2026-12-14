@@ -1,0 +1,14 @@
+{
+  "id": "zoupet/santa-2026-step-savings-and-waste-forensics-eda",
+  "title": "Santa 2026: Step-Savings and Waste Forensics - EDA",
+  "code_file": "eda.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": false,
+  "enable_gpu": false,
+  "enable_internet": false,
+  "dataset_sources": ["muhammadahmeddata/santa-2026-step-savings-and-waste-forensics"],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}

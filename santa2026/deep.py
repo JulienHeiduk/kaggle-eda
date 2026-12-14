@@ -68,7 +68,8 @@ def build(arch: str = 'native') -> Path:
 def _engine_input(items: list[tuple[Puzzle, ValueSet]]) -> str:
     lines = [str(len(items))]
     for puzzle, vs in items:
-        lines.append(f'{puzzle.id} {puzzle.limit} {len(puzzle.starts)} {len(puzzle.targets)} {len(vs.order)}')
+        lines.append(f'{puzzle.id} {puzzle.limit} {puzzle.registers} {len(puzzle.starts)} {len(puzzle.targets)} '
+                     f'{len(vs.order)}')
         lines.append(' '.join(map(str, puzzle.starts)))
         lines.append(' '.join(map(str, puzzle.targets)))
         lines.extend(f'{v} {vs.recipes[v][0]} {vs.recipes[v][1]} {vs.recipes[v][2]}' for v in vs.order)
@@ -130,3 +131,57 @@ def deep_pass(puzzles: dict[str, Puzzle], best: dict[str, Program], ids: list[st
     n_moves = sum(len(v) for v in moves.values())
     log(f'  engine: {n_moves} candidate moves on {len(moves)} puzzles; {len(improved)} applied')
     return improved
+
+
+def walk(puzzles: dict[str, Puzzle], best: dict[str, Program], ids: list[str], seconds: float,
+         workers: int, seed: int, on_improve, max_new: int = 4, gpu: bool = True, gpu_min_cone: int = 5,
+         max_hits: int = 8, uphill: float = 0.0, log=print) -> dict[str, int]:
+    """Run the engine's plateau walk on ``ids`` (``seconds`` each), split across ``workers`` processes.
+
+    Every program the engine reports is replayed with the referee; valid shorter ones are passed
+    to ``on_improve(pid, program)`` straight away (called under a lock). Returns walk statistics.
+    """
+    import tempfile
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    if not EXE.exists():
+        build()
+    lock = threading.Lock()
+    stats = {'puzzles': 0, 'steps': 0, 'accepted': 0, 'improved': 0}
+    chunks = [ids[i::workers] for i in range(workers) if ids[i::workers]]
+    tmpdir = Path(tempfile.mkdtemp(prefix='santa2026-walk-'))
+
+    def run_chunk(n: int, chunk: list[str]) -> None:
+        items = [(puzzles[p], ValueSet.from_program(puzzles[p], best[p]).prune()) for p in chunk]
+        inp = tmpdir / f'in{n}.txt'
+        inp.write_text(_engine_input(items), encoding='utf-8')
+        args = [str(EXE), '--walk', str(seconds), '--seed', str(seed * 1000 + n), '--max-new', str(max_new),
+                '--gpu-min-cone', str(gpu_min_cone), '--max-hits', str(max_hits), '--uphill', str(uphill)]
+        if not gpu:
+            args.append('--no-gpu')
+        with open(inp, encoding='utf-8') as fin:
+            proc = subprocess.Popen(args, stdin=fin, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+            for line in proc.stdout:
+                if not line.startswith('{'):
+                    continue
+                r = json.loads(line)
+                with lock:
+                    stats['puzzles'] += 1
+                    stats['steps'] += r['steps']
+                    stats['accepted'] += r['accepted']
+                    prog = r.get('program')
+                    pid = r['id']
+                    if prog and len(prog) < len(best[pid]) and check(puzzles[pid], prog) is None:
+                        stats['improved'] += 1
+                        log(f'  {pid}: {len(best[pid])} -> {len(prog)}  ({r["steps"]} steps, '
+                            f'{r["accepted"]} moves accepted)')
+                        on_improve(pid, prog)
+            proc.wait()
+            if proc.returncode != 0:
+                log(f'  worker {n} exited with code {proc.returncode}')
+
+    with ThreadPoolExecutor(len(chunks)) as ex:
+        list(ex.map(run_chunk, range(len(chunks)), chunks))
+    shutil.rmtree(tmpdir, ignore_errors=True)
+    return stats

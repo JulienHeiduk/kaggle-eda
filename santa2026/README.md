@@ -43,6 +43,21 @@ A full pass over the 1,000 puzzles takes about 2 minutes on an RTX 2070 Super. O
 weaker solver programs it saves 35 instructions; on the public frontier (124,468) it finds
 nothing, so every single-cone rebuild with at most 4 new values is already exhausted there.
 
+### Plateau walk (long runs)
+
+`python -m santa2026 walk` runs the engine's walk mode. Each step cuts a random value and
+rebuilds it: shorter rebuilds are always taken, otherwise a random equal-length one is (a
+plateau move), and 1% of steps take a one-longer rebuild, with a restart from the best program
+if the walk drifts more than 2 above it. Registers are re-allocated in C++ at every step; every
+program reported is replayed by the referee in Python and saved at once, so Ctrl-C is safe.
+
+```bash
+python -m santa2026 walk --seconds 120 --workers 14 --rounds 3   # ~7 h over all puzzles
+```
+
+On 48 weaker solver programs, 10 s each, the walk saves 137 instructions (a single deep pass
+saves 35). On the public frontier, gains are rare: expect a few per hour at best.
+
 ## Modules
 
 | Module | Role |

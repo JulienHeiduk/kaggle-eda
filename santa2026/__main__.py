@@ -6,6 +6,7 @@
     python -m santa2026 verify  [path]
     python -m santa2026 build-gpu                           # compile the CUDA deep-rebuild engine
     python -m santa2026 deep    [--rounds 10] [--max-new 4] [--no-gpu]
+    python -m santa2026 walk    [--seconds 60] [--workers 12] [--rounds 1]   # plateau walk, runs for long
     python -m santa2026 build   [--top 10] [--seconds 20]   # fetch + merge + improve + verify
     python -m santa2026 submit  --message "..." --yes
 
@@ -154,6 +155,37 @@ def cmd_deep(args):
     print(f'Done: {start_total:,} -> {_total(best):,} ({start_total - _total(best)} saved) -> {BEST}')
 
 
+def cmd_walk(args):
+    import random
+    from .deep import walk
+    puzzles = _puzzles()
+    if not BEST.exists():
+        sys.exit(f'{BEST} not found: run `python -m santa2026 merge` first.')
+    best = load_programs(BEST)
+    origin = _load_origin()
+    start_total = _total(best)
+    ids = args.ids or list(puzzles)
+    est = len(ids) * args.seconds * args.rounds / args.workers
+    print(f'Plateau walk: {len(ids)} puzzles x {args.seconds}s, {args.rounds} round(s), {args.workers} workers '
+          f'(about {est / 3600:.1f} h). Start: {start_total:,}. Gains are saved as they come; Ctrl-C is safe.')
+
+    def on_improve(pid, prog):
+        best[pid] = prog
+        origin[pid] = 'santa2026-walk'
+        _save(puzzles, best, origin)
+
+    t0 = time.time()
+    for rnd in range(args.rounds):
+        order = list(ids)
+        random.Random(args.seed * 7919 + rnd).shuffle(order)
+        stats = walk(puzzles, best, order, args.seconds, args.workers, args.seed * 100 + rnd, on_improve,
+                     max_new=args.max_new, gpu=not args.no_gpu, gpu_min_cone=args.gpu_min_cone,
+                     uphill=args.uphill)
+        print(f'Round {rnd + 1}: {stats["improved"]} puzzles improved, {stats["steps"]:,} steps, '
+              f'{stats["accepted"]:,} moves accepted. Total now {_total(best):,} ({time.time() - t0:.0f}s)')
+    print(f'Done: {start_total:,} -> {_total(best):,} ({start_total - _total(best)} saved) -> {BEST}')
+
+
 def cmd_verify(args):
     puzzles = _puzzles()
     path = Path(args.path) if args.path else BEST
@@ -220,6 +252,16 @@ def main(argv=None):
     sp.add_argument('--gpu-min-cone', type=int, default=5)
     sp.add_argument('--no-gpu', action='store_true')
     sp.add_argument('--ids', nargs='*', default=None)
+    sp = sub.add_parser('walk', help='plateau walk with the compiled engine (long runs)')
+    sp.add_argument('--seconds', type=float, default=60, help='walk time per puzzle per round')
+    sp.add_argument('--workers', type=int, default=12)
+    sp.add_argument('--rounds', type=int, default=1)
+    sp.add_argument('--max-new', type=int, default=4)
+    sp.add_argument('--gpu-min-cone', type=int, default=5)
+    sp.add_argument('--no-gpu', action='store_true')
+    sp.add_argument('--seed', type=int, default=1)
+    sp.add_argument('--uphill', type=float, default=0.01, help='chance per step of a one-longer move')
+    sp.add_argument('--ids', nargs='*', default=None)
     sp = sub.add_parser('verify', help='replay every program of a submission file')
     sp.add_argument('path', nargs='?')
     sp = sub.add_parser('build', help='fetch + merge + improve + verify')
@@ -231,7 +273,7 @@ def main(argv=None):
 
     args = p.parse_args(argv)
     {'fetch': cmd_fetch, 'merge': cmd_merge, 'improve': cmd_improve, 'verify': cmd_verify,
-     'build-gpu': cmd_build_gpu, 'deep': cmd_deep,
+     'build-gpu': cmd_build_gpu, 'deep': cmd_deep, 'walk': cmd_walk,
      'build': cmd_build, 'submit': cmd_submit}[args.cmd](args)
 
 

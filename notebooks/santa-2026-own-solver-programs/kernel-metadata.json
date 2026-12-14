@@ -1,0 +1,14 @@
+{
+  "id": "zoupet/santa-2026-own-solver-programs-eda",
+  "title": "Santa 2026 Own Solver Programs - EDA",
+  "code_file": "eda.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": false,
+  "enable_gpu": false,
+  "enable_internet": false,
+  "dataset_sources": ["sidhaarthshree/santa-2026-own-solver-programs", "muhammadahmeddata/santa-2026-step-savings-and-waste-forensics"],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}

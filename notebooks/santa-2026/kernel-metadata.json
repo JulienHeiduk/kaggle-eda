@@ -1,0 +1,16 @@
+{
+  "id": "zoupet/santa-2026-the-elf-calculator-eda",
+  "title": "Santa 2026 The Elf Calculator - EDA",
+  "code_file": "eda.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": false,
+  "enable_gpu": false,
+  "enable_internet": false,
+  "dataset_sources": [],
+  "competition_sources": [
+    "santa-2026"
+  ],
+  "kernel_sources": [],
+  "model_sources": []
+}

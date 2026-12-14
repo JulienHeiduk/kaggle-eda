@@ -1,2 +1,7 @@
 credentials.json
 .claude/
+
+# Kaggle competition data: not redistributable, download with `kaggle competitions download -c santa-2026`
+data/puzzles.csv
+data/practice_puzzles.csv
+data/sample_submission.csv

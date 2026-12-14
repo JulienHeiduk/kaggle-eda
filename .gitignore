@@ -5,3 +5,8 @@ credentials.json
 data/puzzles.csv
 data/practice_puzzles.csv
 data/sample_submission.csv
+
+# santa2026 solver: downloaded public submissions and generated submissions
+data/santa2026/
+submissions/
+__pycache__/

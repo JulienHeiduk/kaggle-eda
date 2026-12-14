@@ -26,6 +26,23 @@ Outputs go to `submissions/` (`submission.csv` and `origin.csv`, which names the
 every program). Downloads are cached in `data/santa2026/sources/`. Both are ignored by git.
 `improve` saves after every gain, so it can be stopped at any time.
 
+## GPU deep rebuild
+
+`gpu/deep_rebuild.cu` is a CUDA/C++ engine. For every value X, it cuts X and its private
+cone, then looks for a rebuild with fewer new values: up to 3 new values on the CPU, and 4 on
+the GPU (`X = w1 o (w2 o c)` and the chain `X = (((w o b) o a) o e)`). Python applies each
+proposed move, schedules registers and replays the program with the referee before keeping it.
+
+```bash
+python -m santa2026 build-gpu   # needs the CUDA toolkit (>= 11.6 with VS 2022) and MSVC
+python -m santa2026 deep        # all puzzles, repeats on the ones that improved
+python -m santa2026 deep --no-gpu
+```
+
+A full pass over the 1,000 puzzles takes about 2 minutes on an RTX 2070 Super. On 50
+weaker solver programs it saves 35 instructions; on the public frontier (124,468) it finds
+nothing, so every single-cone rebuild with at most 4 new values is already exhausted there.
+
 ## Modules
 
 | Module | Role |
@@ -34,6 +51,7 @@ every program). Downloads are cached in `data/santa2026/sources/`. Both are igno
 | `sources.py` | Kaggle CLI wrapper: list public notebooks by score, download their outputs. |
 | `merge.py` | Shortest valid program per puzzle across all sources. |
 | `valueset.py` | A program as a *value set* (each value with one recipe), and a scheduler that turns a value set back into a program within 48 registers. |
+| `deep.py` | Builds and drives the CUDA engine, applies and verifies its moves. |
 | `search.py` | Cut-and-regrow walk: cut a value and its private helpers, regrow it with 1-2 new values, accept shorter or equal moves (plus rare longer ones), and keep the best valid program. |
 
 ## How good is it?

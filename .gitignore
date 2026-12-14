@@ -10,3 +10,4 @@ data/sample_submission.csv
 data/santa2026/
 submissions/
 __pycache__/
+santa2026/gpu/bin/

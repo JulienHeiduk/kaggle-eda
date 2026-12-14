@@ -4,6 +4,8 @@
     python -m santa2026 merge
     python -m santa2026 improve [--seconds 20] [--workers N] [--rounds 1] [--ids ...]
     python -m santa2026 verify  [path]
+    python -m santa2026 build-gpu                           # compile the CUDA deep-rebuild engine
+    python -m santa2026 deep    [--rounds 10] [--max-new 4] [--no-gpu]
     python -m santa2026 build   [--top 10] [--seconds 20]   # fetch + merge + improve + verify
     python -m santa2026 submit  --message "..." --yes
 
@@ -121,6 +123,37 @@ def cmd_improve(args):
     print(f'Done: {start_total:,} -> {_total(best):,} ({start_total - _total(best)} saved) -> {BEST}')
 
 
+def cmd_build_gpu(args):
+    from .deep import build
+    print(f'Built {build(args.arch)}')
+
+
+def cmd_deep(args):
+    from .deep import deep_pass
+    puzzles = _puzzles()
+    if not BEST.exists():
+        sys.exit(f'{BEST} not found: run `python -m santa2026 merge` first.')
+    best = load_programs(BEST)
+    origin = _load_origin()
+    ids = args.ids or list(puzzles)
+    start_total = _total(best)
+    print(f'Deep rebuild on {len(ids)} puzzles (max {args.max_new} new values, '
+          f'{"GPU" if not args.no_gpu else "CPU only"}). Start: {start_total:,}')
+    for rnd in range(args.rounds):
+        improved = deep_pass(puzzles, best, ids, max_new=args.max_new, gpu=not args.no_gpu,
+                             gpu_min_cone=args.gpu_min_cone)
+        for pid, prog in improved.items():
+            best[pid] = prog
+            origin[pid] = 'santa2026-deep'
+        if improved:
+            _save(puzzles, best, origin)
+        print(f'Round {rnd + 1}: {len(improved)} puzzles improved. Total now {_total(best):,}')
+        if not improved:
+            break
+        ids = list(improved)  # only programs that changed can offer new moves
+    print(f'Done: {start_total:,} -> {_total(best):,} ({start_total - _total(best)} saved) -> {BEST}')
+
+
 def cmd_verify(args):
     puzzles = _puzzles()
     path = Path(args.path) if args.path else BEST
@@ -179,6 +212,14 @@ def main(argv=None):
     fetch_opts(sub.add_parser('fetch', help='download submissions of the best public notebooks'))
     sub.add_parser('merge', help='per-puzzle shortest valid program across all sources')
     improve_opts(sub.add_parser('improve', help='cut-and-regrow local search on the current best'))
+    sp = sub.add_parser('build-gpu', help='compile the CUDA deep-rebuild engine (needs nvcc + MSVC)')
+    sp.add_argument('--arch', default='native')
+    sp = sub.add_parser('deep', help='deep rebuild search with the compiled engine')
+    sp.add_argument('--rounds', type=int, default=10)
+    sp.add_argument('--max-new', type=int, default=4)
+    sp.add_argument('--gpu-min-cone', type=int, default=5)
+    sp.add_argument('--no-gpu', action='store_true')
+    sp.add_argument('--ids', nargs='*', default=None)
     sp = sub.add_parser('verify', help='replay every program of a submission file')
     sp.add_argument('path', nargs='?')
     sp = sub.add_parser('build', help='fetch + merge + improve + verify')
@@ -190,6 +231,7 @@ def main(argv=None):
 
     args = p.parse_args(argv)
     {'fetch': cmd_fetch, 'merge': cmd_merge, 'improve': cmd_improve, 'verify': cmd_verify,
+     'build-gpu': cmd_build_gpu, 'deep': cmd_deep,
      'build': cmd_build, 'submit': cmd_submit}[args.cmd](args)
 
 

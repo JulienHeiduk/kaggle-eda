@@ -157,6 +157,9 @@ def cmd_submit(args):
 
 
 def main(argv=None):
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, 'reconfigure'):
+            stream.reconfigure(errors='replace')  # Kaggle output can hold characters the console can't encode
     p = argparse.ArgumentParser(prog='python -m santa2026', description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest='cmd', required=True)

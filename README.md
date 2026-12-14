@@ -13,6 +13,7 @@ A collection of exploratory data analysis notebooks for Kaggle datasets.
 │   ├── santa-2026-step-savings-and-waste-forensics/
 │   ├── santa-2026-own-solver-programs/
 │   ├── santa-2026-public-frontier-bank/
+│   ├── santa-2026/                 # competition data (not tracked)
 │   ├── pokemon-complete-stats-gen-1-to-gen-9/
 │   └── toyota-stock-market-intelligence/
 ├── credentials.json             # Kaggle API token (not tracked)
@@ -31,6 +32,7 @@ A collection of exploratory data analysis notebooks for Kaggle datasets.
 | 6 | Santa 2026: Step-Savings & Waste Forensics | `notebooks/santa-2026-step-savings-and-waste-forensics/eda.ipynb` | [link](https://www.kaggle.com/datasets/muhammadahmeddata/santa-2026-step-savings-and-waste-forensics) |
 | 7 | Santa 2026 Own Solver Programs | `notebooks/santa-2026-own-solver-programs/eda.ipynb` | [link](https://www.kaggle.com/datasets/sidhaarthshree/santa-2026-own-solver-programs) |
 | 8 | Santa 2026 Public Frontier Bank 127,364 | `notebooks/santa-2026-public-frontier-bank/eda.ipynb` | [link](https://www.kaggle.com/datasets/coltondowning/santa-2026-public-frontier-bank) |
+| 9 | Santa 2026 - The Elf Calculator (competition) | `notebooks/santa-2026/eda.ipynb` | [link](https://www.kaggle.com/competitions/santa-2026/data) |
 
 ## Setup
 
